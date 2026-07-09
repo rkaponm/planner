@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0a0f1e">
+  <title>Rick's Daily Planner</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0a0f1e;
+      --surface:  #111827;
+      --surface2: #1f2937;
+      --surface3: #374151;
+      --border:   #1e2d42;
+      --text:     #f9fafb;
+      --text2:    #9ca3af;
+      --text3:    #4b5563;
+      --gold:     #f59e0b;
+      --gold-bg:  #1c1200;
+      --blue:     #3b82f6;
+      --purple:   #8b5cf6;
+      --green:    #10b981;
+      --red:      #ef4444;
+      --r:        12px;
+    }
+
+    html, body { height: 100%; overflow: hidden; background: var(--bg); }
+
+    body {
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    /* ââ HEADER ââ */
+    .hdr {
+      flex-shrink: 0;
+      padding: 18px 20px 10px;
+      background: var(--bg);
+    }
+    .hdr-row { display: flex; justify-content: space-between; align-items: flex-start; }
+    .greeting { font-size: 24px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.1; }
+    .datestr  { font-size: 12px; color: var(--text2); margin-top: 3px; }
+    .overall-chip {
+      background: var(--gold-bg);
+      border: 1px solid #3d2a00;
+      border-radius: 20px;
+      padding: 5px 13px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--gold);
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+
+    /* ââ SCROLL AREA ââ */
+    .scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+    }
+    .scroll::-webkit-scrollbar { display: none; }
+
+    /* ââ TABS ââ */
+    .tab { display: none; padding: 0 16px 100px; }
+    .tab.active { display: block; }
+
+    /* ââ BOTTOM NAV ââ */
+    .bnav {
+      flex-shrink: 0;
+      display: flex;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom, 4px);
+    }
+    .nbtn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 9px 4px 10px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text3);
+      font-size: 10px;
+      font-weight: 700;
+      -webkit-tap-highlight-color: transparent;
+      transition: color .15s;
+    }
+    .nbtn.on { color: var(--gold); }
+    .nbtn .ic { font-size: 21px; line-height: 1; }
+
+    /* ââ VERSE ââ */
+    .verse {
+      background: linear-gradient(135deg,#0f1e38,#0a0f1e);
+      border: 1px solid #1a3356;
+      border-radius: 16px;
+      padding: 18px;
+      margin: 12px 0 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .verse::after {
+      content: 'â';
+      position: absolute;
+      right: 12px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 72px;
+      opacity: .04;
+      color: #f59e0b;
+      pointer-events: none;
+    }
+    .verse-txt { font-size: 14px; font-style: italic; line-height: 1.65; color: var(--text); }
+    .verse-ref { font-size: 12px; font-weight: 700; color: var(--gold); margin-top: 8px; }
+
+    /* ââ PROGRESS CHIPS ââ */
+    .prog-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .prog-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 11px 8px;
+      text-align: center;
+    }
+    .prog-n { font-size: 24px; font-weight: 900; line-height: 1; }
+    .prog-l { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text2); margin-top: 3px; }
+
+    /* ââ SECTION HEADER ââ */
+    .shdr { display: flex; justify-content: space-between; align-items: center; margin: 18px 0 7px; }
+    .stitle { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: var(--text2); }
+    .spct   { font-size: 11px; font-weight: 700; color: var(--text3); }
+
+    /* ââ HABIT CARD ââ */
+    .hcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; margin-bottom: 8px; }
+    .hrow {
+      display: flex; align-items: center;
+      padding: 12px 14px; gap: 11px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      -webkit-tap-highlight-color: transparent;
+      transition: background .1s;
+      user-select: none;
+    }
+    .hrow:last-child { border-bottom: none; }
+    .hrow:active { background: var(--surface2); }
+    .hrow.done .hname { color: var(--text3); text-decoration: line-through; }
+    .hring {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800;
+      transition: all .2s;
+    }
+    .hring.done { background: var(--green); border-color: var(--green); color: #fff; }
+    .hemoji { font-size: 18px; flex-shrink: 0; }
+    .hinfo  { flex: 1; min-width: 0; }
+    .hname  { font-size: 14px; font-weight: 500; }
+    .hsub   { font-size: 11px; color: var(--text3); margin-top: 1px; }
+    .streak-pip {
+      font-size: 11px; font-weight: 800;
+      color: var(--gold);
+      background: var(--gold-bg);
+      border: 1px solid #3d2a00;
+      border-radius: 8px;
+      padding: 2px 7px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* ââ WATER ââ */
+    .water-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 14px; margin-bottom: 8px;
+    }
+    .water-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .water-title { font-size: 14px; font-weight: 600; }
+    .water-cnt   { font-size: 12px; color: var(--text2); }
+    .cups        { display: flex; gap: 5px; flex-wrap: wrap; }
+    .cup {
+      font-size: 24px; cursor: pointer;
+      opacity: .2; transition: opacity .15s, transform .1s;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .cup.on  { opacity: 1; }
+    .cup:active { transform: scale(.82); }
+
+    /* ââ SCHEDULE ââ */
+    .sched-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); overflow: hidden;
+    }
+    .trow {
+      display: flex; align-items: stretch;
+      border-bottom: 1px solid var(--border); min-height: 42px;
+    }
+    .trow:last-child { border-bottom: none; }
+    .tlbl {
+      font-size: 10px; color: var(--text3); font-weight: 700;
+      width: 50px; flex-shrink: 0;
+      padding: 13px 0 0 12px;
+      letter-spacing: .03em;
+    }
+    .tinput {
+      flex: 1; background: none; border: none;
+      color: var(--text); font-size: 13px;
+      padding: 10px 12px; outline: none;
+      font-family: inherit; resize: none;
+      min-height: 42px; line-height: 1.4;
+    }
+    .tinput::placeholder { color: var(--text3); }
+
+    /* ââ BUSINESS ââ */
+    .biz-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); overflow: hidden; margin-bottom: 12px;
+    }
+    .biz-hdr {
+      display: flex; align-items: center; gap: 10px;
+      padding: 13px 14px; border-bottom: 1px solid var(--border);
+    }
+    .biz-dot  { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .biz-name { font-size: 14px; font-weight: 800; flex: 1; }
+    .biz-cnt  { font-size: 12px; color: var(--text3); }
+    .task-item {
+      display: flex; align-items: flex-start;
+      padding: 11px 14px; gap: 10px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .task-item:last-of-type { border-bottom: none; }
+    .task-item:active { background: var(--surface2); }
+    .task-item.done .task-txt { color: var(--text3); text-decoration: line-through; }
+    .tcheck {
+      width: 20px; height: 20px; flex-shrink: 0;
+      border-radius: 5px; border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; margin-top: 1px;
+      transition: all .15s;
+    }
+    .tcheck.done { background: var(--green); border-color: var(--green); color: #fff; }
+    .task-txt { flex: 1; font-size: 13px; line-height: 1.45; }
+    .tdel {
+      background: none; border: none; color: var(--text3);
+      font-size: 15px; cursor: pointer; padding: 2px 4px;
+      flex-shrink: 0; opacity: 0;
+      transition: opacity .15s, color .15s;
+    }
+    .task-item:hover .tdel { opacity: 1; }
+    .task-item:focus-within .tdel { opacity: 1; }
+    .tdel:hover { color: var(--red); }
+    .add-row {
+      display: flex; gap: 8px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+    }
+    .add-inp {
+      flex: 1; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; color: var(--text);
+      font-size: 13px; outline: none; font-family: inherit;
+    }
+    .add-inp::placeholder { color: var(--text3); }
+    .add-inp:focus { border-color: var(--gold); }
+    .btn-add {
+      background: var(--gold); color: #000;
+      border: none; border-radius: 8px;
+      padding: 8px 16px; font-weight: 900;
+      font-size: 16px; cursor: pointer; flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .empty-msg { text-align: center; color: var(--text3); font-size: 13px; padding: 14px; }
+
+    /* ââ WEEK ââ */
+    .week-strip {
+      display: grid; grid-template-columns: repeat(7,1fr);
+      gap: 5px; margin-bottom: 14px;
+    }
+    .wday {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 3px; text-align: center;
+    }
+    .wday.today { border-color: var(--gold); }
+    .wday-n { font-size: 9px; font-weight: 700; color: var(--text3); text-transform: uppercase; }
+    .wday-d { font-size: 16px; font-weight: 900; margin: 2px 0; }
+    .wday.today .wday-d { color: var(--gold); }
+    .wdots { display: flex; justify-content: center; gap: 2px; }
+    .wdot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--border);
+    }
+    .wdot.done    { background: var(--green); }
+    .wdot.partial { background: var(--gold); }
+
+    /* ââ STREAKS ââ */
+    .streak-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; margin-bottom: 14px; }
+    .scard {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 14px;
+    }
+    .snum   { font-size: 36px; font-weight: 900; color: var(--gold); line-height: 1; }
+    .slabel { font-size: 11px; color: var(--text2); margin-top: 4px; line-height: 1.4; }
+
+    /* ââ HABIT HISTORY ââ */
+    .hist-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .hist-row:last-child { border-bottom: none; }
+    .hist-emoji { font-size: 15px; flex-shrink: 0; }
+    .hist-name  { font-size: 12px; color: var(--text2); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hist-dots  { display: flex; gap: 3px; flex-shrink: 0; }
+    .hdot {
+      width: 20px; height: 20px; border-radius: 5px;
+      background: var(--border);
+      transition: background .2s;
+    }
+    .hdot.done { background: var(--green); }
+
+    /* ââ SETTINGS ââ */
+    .sett-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); overflow: hidden; margin-bottom: 12px;
+    }
+    .srow {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .srow:last-child { border-bottom: none; }
+    .slbl { font-size: 14px; }
+    .sval { font-size: 13px; color: var(--text2); }
+    .sinput {
+      background: none; border: none;
+      color: var(--text); font-size: 13px;
+      text-align: right; outline: none;
+      font-family: inherit; width: 160px;
+    }
+    .sselect {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text);
+      font-size: 12px; padding: 5px 8px;
+      outline: none; font-family: inherit;
+    }
+    .btn-danger {
+      background: #2d0a0a; color: #fca5a5;
+      border: 1px solid #7f1d1d;
+      border-radius: 8px; padding: 11px;
+      font-size: 13px; font-weight: 700;
+      cursor: pointer; width: 100%; margin-top: 6px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ââ ANIMATIONS ââ */
+    @keyframes pop    { 0%,100%{transform:scale(1)} 50%{transform:scale(1.13)} }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:translateY(0)} }
+    .pop { animation: pop .2s ease; }
+
+    /* ââ DESKTOP ââ */
+    @media(min-width:500px) {
+      body { background: #050810; }
+      #app { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-row">
+      <div>
+        <div class="greeting" id="greeting">Good morning, Rick ð</div>
+        <div class="datestr"  id="datestr"></div>
+      </div>
+      <div class="overall-chip" id="chip">0% done</div>
+    </div>
+  </div>
+
+  <!-- SCROLL -->
+  <div class="scroll">
+
+    <!-- âââ TODAY TAB âââ -->
+    <div class="tab active" id="tab-today">
+
+      <!-- Verse -->
+      <div class="verse">
+        <div class="verse-txt" id="vtxt"></div>
+        <div class="verse-ref" id="vref"></div>
+      </div>
+
+      <!-- Progress chips -->
+      <div class="prog-row">
+        <div class="prog-chip">
+          <div class="prog-n" id="pn-faith" style="color:var(--gold)">0/4</div>
+          <div class="prog-l">Faith</div>
+        </div>
+        <div class="prog-chip">
+          <div class="prog-n" id="pn-health" style="color:var(--green)">0/5</div>
+          <div class="prog-l">Health</div>
+        </div>
+        <div class="prog-chip">
+          <div class="prog-n" id="pn-biz" style="color:var(--blue)">â tasks</div>
+          <div class="prog-l">Business</div>
+        </div>
+      </div>
+
+      <!-- Faith -->
+      <div class="shdr">
+        <div class="stitle">âï¸ Faith</div>
+        <div class="spct" id="sp-faith">0%</div>
+      </div>
+      <div class="hcard" id="faith-habits"></div>
+
+      <!-- Health -->
+      <div class="shdr">
+        <div class="stitle">ðª Health</div>
+        <div class="spct" id="sp-health">0%</div>
+      </div>
+      <div class="hcard" id="health-habits"></div>
+
+      <!-- Water -->
+      <div class="water-card">
+        <div class="water-hdr">
+          <div class="water-title">ð§ Water</div>
+          <div class="water-cnt" id="water-cnt">0 / 8 cups</div>
+        </div>
+        <div class="cups" id="cups"></div>
+      </div>
+
+      <!-- Schedule -->
+      <div class="shdr">
+        <div class="stitle">ð Time Blocks</div>
+      </div>
+      <div class="sched-card" id="schedule"></div>
+
+    </div><!-- /today -->
+
+    <!-- âââ WEEK TAB âââ -->
+    <div class="tab" id="tab-week">
+      <div style="height:12px"></div>
+      <div class="week-strip" id="week-strip"></div>
+
+      <div class="shdr"><div class="stitle">Streaks</div></div>
+      <div class="streak-grid" id="streak-grid"></div>
+
+      <div class="shdr"><div class="stitle">Habit History</div></div>
+      <div id="hist-wrap"></div>
+    </div>
+
+    <!-- âââ BUSINESS TAB âââ -->
+    <div class="tab" id="tab-biz">
+      <div style="height:12px" id="biz-wrap"></div>
+    </div>
+
+    <!-- âââ SETTINGS TAB âââ -->
+    <div class="tab" id="tab-settings">
+      <div style="height:12px"></div>
+
+      <div class="shdr"><div class="stitle">Profile</div></div>
+      <div class="sett-card">
+        <div class="srow">
+          <div class="slbl">Name</div>
+          <input class="sinput" id="s-name" value="Rick" placeholder="Your name">
+        </div>
+      </div>
+
+      <div class="shdr"><div class="stitle">Health Goals</div></div>
+      <div class="sett-card">
+        <div class="srow">
+          <div class="slbl">Diet Type</div>
+          <select class="sselect" id="s-diet">
+            <option value="Keto">Keto / Low-carb</option>
+            <option value="Intermittent Fasting">Intermittent Fasting</option>
+            <option value="Clean Eating">Clean Eating</option>
+            <option value="Macros">Macro Tracking</option>
+            <option value="Paleo">Paleo</option>
+          </select>
+        </div>
+        <div class="srow">
+          <div class="slbl">Weight Goal</div>
+          <input class="sinput" id="s-weight" placeholder="e.g. 185 lbs" style="width:130px">
+        </div>
+        <div class="srow">
+          <div class="slbl">Workout Goal</div>
+          <select class="sselect" id="s-workout">
+            <option value="3">3Ã / week</option>
+            <option value="4">4Ã / week</option>
+            <option value="5" selected>5Ã / week</option>
+            <option value="6">6Ã / week</option>
+            <option value="7">Daily</option>
+          </select>
+        </div>
+        <div class="srow">
+          <div class="slbl">Daily Water Goal</div>
+          <select class="sselect" id="s-water">
+            <option value="6">6 cups (48 oz)</option>
+            <option value="8" selected>8 cups (64 oz)</option>
+            <option value="10">10 cups (80 oz)</option>
+            <option value="12">12 cups (96 oz)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="shdr"><div class="stitle">App Info</div></div>
+      <div class="sett-card">
+        <div class="srow">
+          <div class="slbl">Version</div>
+          <div class="sval">1.0 Â· Built for Rick ð</div>
+        </div>
+        <div class="srow">
+          <div class="slbl" style="font-size:13px">ð¡ Add to home screen for a true app experience</div>
+        </div>
+      </div>
+
+      <button class="btn-danger" onclick="clearToday()">ð Clear Today's Data</button>
+    </div>
+
+  </div><!-- /scroll -->
+
+  <!-- BOTTOM NAV -->
+  <div class="bnav">
+    <button class="nbtn on" onclick="switchTab('today',this)">
+      <span class="ic">âï¸</span>Today
+    </button>
+    <button class="nbtn" onclick="switchTab('week',this)">
+      <span class="ic">ð</span>Week
+    </button>
+    <button class="nbtn" onclick="switchTab('biz',this)">
+      <span class="ic">ð¼</span>Business
+    </button>
+    <button class="nbtn" onclick="switchTab('settings',this)">
+      <span class="ic">âï¸</span>Settings
+    </button>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+/* =====================================================================
+   CONSTANTS
+   ===================================================================== */
+const VERSES = [
+  {t:"I can do all things through Christ who strengthens me.",r:"Philippians 4:13"},
+  {t:"Trust in the LORD with all your heart, and do not lean on your own understanding; in all your ways submit to him, and he will make your paths straight.",r:"Proverbs 3:5-6"},
+  {t:"Be strong and courageous. Do not be afraid; do not be discouraged, for the LORD your God will be with you wherever you go.",r:"Joshua 1:9"},
+  {t:"And we know that in all things God works for the good of those who love him, who have been called according to his purpose.",r:"Romans 8:28"},
+  {t:"Do not be anxious about anything, but in every situation, by prayer and petition, with thanksgiving, present your requests to God.",r:"Philippians 4:6"},
+  {t:"For I know the plans I have for you, declares the LORD â plans to prosper you and not to harm you, plans to give you hope and a future.",r:"Jeremiah 29:11"},
+  {t:"But those who hope in the LORD will renew their strength. They will soar on wings like eagles; they will run and not grow weary.",r:"Isaiah 40:31"},
+  {t:"Commit to the LORD whatever you do, and he will establish your plans.",r:"Proverbs 16:3"},
+  {t:"Delight yourself in the LORD, and he will give you the desires of your heart.",r:"Psalm 37:4"},
+  {t:"Be still, and know that I am God.",r:"Psalm 46:10"},
+  {t:"Whatever you do, work at it with all your heart, as working for the Lord, not for human masters.",r:"Colossians 3:23"},
+  {t:"Let your light shine before others, that they may see your good deeds and glorify your Father in heaven.",r:"Matthew 5:16"},
+  {t:"Cast all your anxiety on him because he cares for you.",r:"1 Peter 5:7"},
+  {t:"But seek first his kingdom and his righteousness, and all these things will be given to you as well.",r:"Matthew 6:33"},
+  {t:"For God gave us a spirit not of fear but of power and love and self-control.",r:"2 Timothy 1:7"},
+  {t:"With God all things are possible.",r:"Matthew 19:26"},
+  {t:"Your word is a lamp to my feet and a light to my path.",r:"Psalm 119:105"},
+  {t:"He gives strength to the weary and increases the power of the weak.",r:"Isaiah 40:29"},
+  {t:"The steadfast love of the LORD never ceases; his mercies never come to an end; they are new every morning.",r:"Lamentations 3:22-23"},
+  {t:"And my God will meet all your needs according to the riches of his glory in Christ Jesus.",r:"Philippians 4:19"},
+  {t:"No weapon formed against you shall prosper.",r:"Isaiah 54:17"},
+  {t:"This is the day the LORD has made; let us rejoice and be glad in it.",r:"Psalm 118:24"},
+  {t:"Give thanks to the LORD, for he is good; his love endures forever.",r:"Psalm 107:1"},
+  {t:"The LORD is my shepherd; I shall not want.",r:"Psalm 23:1"},
+  {t:"Love the Lord your God with all your heart and with all your soul and with all your mind and with all your strength.",r:"Mark 12:30"},
+  {t:"For it is by grace you have been saved, through faith â and this is not from yourselves, it is the gift of God.",r:"Ephesians 2:8"},
+  {t:"Humble yourselves before the Lord, and he will lift you up.",r:"James 4:10"},
+  {t:"I am the vine; you are the branches. If you remain in me and I in you, you will bear much fruit.",r:"John 15:5"},
+  {t:"The LORD bless you and keep you; the LORD make his face shine on you and be gracious to you.",r:"Numbers 6:24-25"},
+  {t:"Rejoice in the Lord always. I will say it again: Rejoice!",r:"Philippians 4:4"},
+  {t:"For I am convinced that neither death nor life, nor anything else in all creation, will be able to separate us from the love of God that is in Christ Jesus our Lord.",r:"Romans 8:38-39"}
+];
+
+const FAITH = [
+  {id:'morning_prayer', e:'ð', n:'Morning Prayer',     s:'Start with God'},
+  {id:'bible_reading',  e:'ð', n:'Bible Reading',      s:'Daily Scripture'},
+  {id:'devotional',     e:'âï¸', n:'Devotional',         s:'Quiet time with God'},
+  {id:'evening_prayer', e:'ð', n:'Evening Prayer',     s:'End the day in gratitude'},
+];
+
+const HEALTH = [
+  {id:'workout',     e:'ðª', n:'Workout',           s:'Hit your exercise goal'},
+  {id:'diet',        e:'ð¥', n:'Diet On Track',     s:'Keto â stay the course'},
+  {id:'supplements', e:'ð', n:'Supplements',       s:'Daily vitamins & minerals'},
+  {id:'sleep',       e:'ð´', n:'Good Sleep',        s:'7-8 hours target'},
+];
+
+const BRANDS = [
+  {id:'package_all', n:'Package All',      e:'ð¦', c:'#3b82f6', d:'Packaging & fulfillment business'},
+  {id:'buzzfam',     n:'BuzzFam!',         e:'ð', c:'#a855f7', d:'Community & media brand'},
+  {id:'five_alone',  n:'5 Alone Threads',  e:'âï¸', c:'#f59e0b', d:'Christian apparel brand'},
+];
+
+const HOURS = [
+  '5:00a','5:30a','6:00a','6:30a',
+  '7:00a','7:30a','8:00a','8:30a',
+  '9:00a','9:30a','10:00a','10:30a',
+  '11:00a','11:30a','12:00p','12:30p',
+  '1:00p','1:30p','2:00p','2:30p',
+  '3:00p','3:30p','4:00p','4:30p',
+  '5:00p','5:30p','6:00p','6:30p',
+  '7:00p','7:30p','8:00p','8:30p',
+  '9:00p','9:30p','10:00p'
+];
+
+/* =====================================================================
+   STORAGE HELPERS
+   ===================================================================== */
+function dk() { return new Date().toISOString().split('T')[0]; }
+
+function loadHabits(d)    { try{ return JSON.parse(localStorage.getItem('h_'+d)||'{}'); }catch(e){return {};} }
+function saveHabits(d,v)  { localStorage.setItem('h_'+d,JSON.stringify(v)); }
+function loadWater(d)     { return parseInt(localStorage.getItem('w_'+d)||'0'); }
+function saveWater(d,v)   { localStorage.setItem('w_'+d,String(v)); }
+function loadSched(d)     { try{ return JSON.parse(localStorage.getItem('s_'+d)||'{}'); }catch(e){return {};} }
+function saveSched(d,v)   { localStorage.setItem('s_'+d,JSON.stringify(v)); }
+function loadTasks()      { try{ return JSON.parse(localStorage.getItem('tasks')||'{}'); }catch(e){return {};} }
+function saveTasks(v)     { localStorage.setItem('tasks',JSON.stringify(v)); }
+function loadSettings() {
+  const def = {name:'Rick',diet:'Keto',weight:'',workout:'5',water:'8'};
+  try{ return Object.assign(def,JSON.parse(localStorage.getItem('cfg')||'{}')); }catch(e){ return def; }
+}
+function saveSettingsData(v) { localStorage.setItem('cfg',JSON.stringify(v)); }
+
+/* =====================================================================
+   STREAKS
+   ===================================================================== */
+function calcStreaks() {
+  const out = {}, today = new Date();
+  const all = [...FAITH,...HEALTH];
+  all.forEach(h=>{
+    let streak=0;
+    for(let i=0;i<365;i++){
+      const d=new Date(today);
+      d.setDate(today.getDate()-i);
+      const k=d.toISOString().split('T')[0];
+      const habits=loadHabits(k);
+      if(habits[h.id]){ streak++; }
+      else if(i>0){ break; }
+    }
+    out[h.id]=streak;
+  });
+  return out;
+}
+
+/* =====================================================================
+   RENDER â FAITH HABITS
+   ===================================================================== */
+function renderFaith() {
+  const habits=loadHabits(dk()), streaks=calcStreaks();
+  document.getElementById('faith-habits').innerHTML = FAITH.map(h=>{
+    const done=!!habits[h.id], st=streaks[h.id]||0;
+    return `<div class="hrow${done?' done':''}" onclick="toggleH('${h.id}','faith')">
+      <div class="hring${done?' done':''}">${done?'â':''}</div>
+      <span class="hemoji">${h.e}</span>
+      <div class="hinfo">
+        <div class="hname">${h.n}</div>
+        <div class="hsub">${h.s}</div>
+      </div>
+      ${st>=2?`<div class="streak-pip">ð¥ ${st}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+/* =====================================================================
+   RENDER â HEALTH HABITS
+   ===================================================================== */
+function renderHealth() {
+  const habits=loadHabits(dk()), streaks=calcStreaks();
+  const cfg=loadSettings();
+  // Update diet sub label
+  const dietH=HEALTH.find(h=>h.id==='diet');
+  if(dietH) dietH.s=cfg.diet+' plan â stay on track';
+  document.getElementById('health-habits').innerHTML = HEALTH.map(h=>{
+    const done=!!habits[h.id], st=streaks[h.id]||0;
+    return `<div class="hrow${done?' done':''}" onclick="toggleH('${h.id}','health')">
+      <div class="hring${done?' done':''}">${done?'â':''}</div>
+      <span class="hemoji">${h.e}</span>
+      <div class="hinfo">
+        <div class="hname">${h.n}</div>
+        <div class="hsub">${h.s}</div>
+      </div>
+      ${st>=2?`<div class="streak-pip">ð¥ ${st}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function toggleH(id, section) {
+  const key=dk(), habits=loadHabits(key);
+  habits[id]=!habits[id];
+  saveHabits(key,habits);
+  if(section==='faith') renderFaith(); else renderHealth();
+  updateProgress();
+}
+
+/* =====================================================================
+   RENDER â WATER
+   ===================================================================== */
+function renderWater() {
+  const cfg=loadSettings(), goal=parseInt(cfg.water)||8;
+  const cur=loadWater(dk());
+  const el=document.getElementById('cups');
+  el.innerHTML='';
+  for(let i=0;i<goal;i++){
+    const d=document.createElement('div');
+    d.className='cup'+(i<cur?' on':'');
+    d.textContent='ð§';
+    const idx=i;
+    d.onclick=()=>{ saveWater(dk(), idx<cur ? idx : idx+1); renderWater(); updateProgress(); };
+    el.appendChild(d);
+  }
+  document.getElementById('water-cnt').textContent=cur+' / '+goal+' cups';
+}
+
+/* =====================================================================
+   RENDER â SCHEDULE
+   ===================================================================== */
+function renderSchedule() {
+  const sched=loadSched(dk());
+  document.getElementById('schedule').innerHTML = HOURS.map(t=>{
+    const val=sched[t]||'';
+    return `<div class="trow">
+      <div class="tlbl">${t}</div>
+      <textarea class="tinput" rows="1" placeholder="â"
+        oninput="onSchedInput('${t}',this)"
+      >${esc(val)}</textarea>
+    </div>`;
+  }).join('');
+  // Resize any pre-filled textareas
+  document.querySelectorAll('.tinput').forEach(ta=>{
+    if(ta.value){ ta.style.height='auto'; ta.style.height=Math.max(42,ta.scrollHeight)+'px'; }
+  });
+}
+
+function onSchedInput(time, el) {
+  const sched=loadSched(dk());
+  if(el.value.trim()) sched[time]=el.value; else delete sched[time];
+  saveSched(dk(),sched);
+  el.style.height='auto';
+  el.style.height=Math.max(42,el.scrollHeight)+'px';
+}
+
+/* =====================================================================
+   RENDER â BUSINESS
+   ===================================================================== */
+function renderBiz() {
+  const tasks=loadTasks();
+  const wrap=document.getElementById('biz-wrap');
+  wrap.innerHTML = BRANDS.map(b=>{
+    const bt=tasks[b.id]||[];
+    const pending=bt.filter(t=>!t.done).length;
+    const done=bt.filter(t=>t.done).length;
+    return `
+    <div class="biz-card" style="border-left:3px solid ${b.c}">
+      <div class="biz-hdr">
+        <div class="biz-dot" style="background:${b.c}"></div>
+        <div class="biz-name">${b.e} ${b.n}</div>
+        <div class="biz-cnt">${pending} left Â· ${done} done</div>
+      </div>
+      ${bt.length===0?'<div class="empty-msg">No tasks yet â add one below ð</div>':''}
+      ${bt.map((t,i)=>`
+        <div class="task-item${t.done?' done':''}" onclick="toggleTask('${b.id}',${i})">
+          <div class="tcheck${t.done?' done':''}">${t.done?'â':''}</div>
+          <div class="task-txt">${esc(t.text)}</div>
+          <button class="tdel" onclick="event.stopPropagation();delTask('${b.id}',${i})">â</button>
+        </div>
+      `).join('')}
+      <div class="add-row">
+        <input class="add-inp" id="ai-${b.id}" placeholder="Add taskâ¦"
+          onkeydown="if(event.key==='Enter')addTask('${b.id}')">
+        <button class="btn-add" onclick="addTask('${b.id}')">+</button>
+      </div>
+    </div>`;
+  }).join('');
+  updateProgress();
+}
+
+function addTask(bid) {
+  const el=document.getElementById('ai-'+bid);
+  const txt=el.value.trim(); if(!txt) return;
+  const tasks=loadTasks();
+  if(!tasks[bid]) tasks[bid]=[];
+  tasks[bid].unshift({text:txt,done:false,created:Date.now()});
+  saveTasks(tasks); el.value=''; renderBiz();
+}
+function toggleTask(bid,idx){
+  const tasks=loadTasks();
+  if(tasks[bid]&&tasks[bid][idx]){ tasks[bid][idx].done=!tasks[bid][idx].done; saveTasks(tasks); renderBiz(); }
+}
+function delTask(bid,idx){
+  const tasks=loadTasks();
+  if(tasks[bid]){ tasks[bid].splice(idx,1); saveTasks(tasks); renderBiz(); }
+}
+
+/* =====================================================================
+   PROGRESS
+   ===================================================================== */
+function updateProgress() {
+  const key=dk(), habits=loadHabits(key);
+  const cfg=loadSettings(), wGoal=parseInt(cfg.water)||8;
+  const water=loadWater(key);
+
+  const fDone=FAITH.filter(h=>habits[h.id]).length, fTot=FAITH.length;
+  const hDone=HEALTH.filter(h=>habits[h.id]).length+(water>=wGoal?1:0), hTot=HEALTH.length+1;
+  const tasks=loadTasks();
+  const bizPending=BRANDS.reduce((s,b)=>{const bt=tasks[b.id]||[];return s+bt.filter(t=>!t.done).length;},0);
+
+  document.getElementById('pn-faith').textContent   = fDone+'/'+fTot;
+  document.getElementById('pn-health').textContent  = hDone+'/'+hTot;
+  document.getElementById('pn-biz').textContent     = bizPending+' left';
+  document.getElementById('sp-faith').textContent   = Math.round(fDone/fTot*100)+'%';
+  document.getElementById('sp-health').textContent  = Math.round(hDone/hTot*100)+'%';
+
+  const tot=fTot+hTot, done=fDone+hDone;
+  document.getElementById('chip').textContent = Math.round(done/tot*100)+'% done';
+}
+
+/* =====================================================================
+   WEEK VIEW
+   ===================================================================== */
+function renderWeek() {
+  const today=new Date(), dow=today.getDay(), todayK=dk();
+  const days=[];
+  for(let i=0;i<7;i++){
+    const d=new Date(today); d.setDate(today.getDate()-dow+i); days.push(d);
+  }
+  const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  // Strip
+  document.getElementById('week-strip').innerHTML = days.map(d=>{
+    const k=d.toISOString().split('T')[0];
+    const h=loadHabits(k), w=loadWater(k);
+    const cfg=loadSettings(), wG=parseInt(cfg.water)||8;
+    const fD=FAITH.filter(x=>h[x.id]).length, hD=HEALTH.filter(x=>h[x.id]).length;
+    const isFut=d>today&&k!==todayK;
+    const fc=!isFut?(fD===FAITH.length?'done':fD>0?'partial':''):'';
+    const hc=!isFut?(hD===HEALTH.length?'done':hD>0?'partial':''):'';
+    const wc=!isFut?(w>=wG?'done':w>0?'partial':''):'';
+    return `<div class="wday${k===todayK?' today':''}">
+      <div class="wday-n">${DN[d.getDay()]}</div>
+      <div class="wday-d" style="opacity:${isFut?.3:1}">${d.getDate()}</div>
+      <div class="wdots">
+        <div class="wdot ${fc}"></div>
+        <div class="wdot ${hc}"></div>
+        <div class="wdot ${wc}"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Streaks
+  const st=calcStreaks(), top=[...FAITH,...HEALTH].slice(0,4);
+  document.getElementById('streak-grid').innerHTML = top.map(h=>`
+    <div class="scard">
+      <div class="snum">${st[h.id]||0}</div>
+      <div class="slabel">${h.e} ${h.n}<br><span style="color:var(--text3);font-size:10px">day streak</span></div>
+    </div>
+  `).join('');
+
+  // History grid
+  document.getElementById('hist-wrap').innerHTML = [...FAITH,...HEALTH].map(h=>`
+    <div class="hist-row">
+      <span class="hist-emoji">${h.e}</span>
+      <span class="hist-name">${h.n}</span>
+      <div class="hist-dots">${days.map(d=>{
+        const k=d.toISOString().split('T')[0];
+        const isFut=d>today&&k!==todayK;
+        const done=!!loadHabits(k)[h.id];
+        return `<div class="hdot${!isFut&&done?' done':''}${isFut?' style="opacity:.2"':''}"></div>`;
+      }).join('')}</div>
+    </div>
+  `).join('');
+}
+
+/* =====================================================================
+   SETTINGS
+   ===================================================================== */
+function initSettings() {
+  const cfg=loadSettings();
+  document.getElementById('s-name').value    = cfg.name;
+  document.getElementById('s-diet').value    = cfg.diet;
+  document.getElementById('s-weight').value  = cfg.weight;
+  document.getElementById('s-workout').value = cfg.workout;
+  document.getElementById('s-water').value   = cfg.water;
+
+  ['s-name','s-diet','s-weight','s-workout','s-water'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el) return;
+    el.addEventListener('change', persistSettings);
+    el.addEventListener('input',  persistSettings);
+  });
+}
+
+function persistSettings() {
+  saveSettingsData({
+    name:    document.getElementById('s-name').value,
+    diet:    document.getElementById('s-diet').value,
+    weight:  document.getElementById('s-weight').value,
+    workout: document.getElementById('s-workout').value,
+    water:   document.getElementById('s-water').value,
+  });
+  renderHealth();
+  renderWater();
+  updateProgress();
+}
+
+function clearToday() {
+  if(!confirm("Clear today's habits, schedule, and water? Can't undo.")) return;
+  const key=dk();
+  localStorage.removeItem('h_'+key);
+  localStorage.removeItem('w_'+key);
+  localStorage.removeItem('s_'+key);
+  renderFaith(); renderHealth(); renderWater(); renderSchedule(); updateProgress();
+}
+
+/* =====================================================================
+   TABS
+   ===================================================================== */
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nbtn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('on');
+  if(id==='week') renderWeek();
+  if(id==='biz')  renderBiz();
+}
+
+/* =====================================================================
+   UTILS
+   ===================================================================== */
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+/* =====================================================================
+   HEADER
+   ===================================================================== */
+function initHeader() {
+  const now=new Date(), h=now.getHours();
+  const cfg=loadSettings();
+  let g='Good morning';
+  if(h>=12&&h<17) g='Good afternoon';
+  else if(h>=17)  g='Good evening';
+  document.getElementById('greeting').textContent = g+', '+cfg.name+' ð';
+
+  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('datestr').textContent =
+    DAYS[now.getDay()]+', '+MONTHS[now.getMonth()]+' '+now.getDate()+', '+now.getFullYear();
+}
+
+/* =====================================================================
+   VERSE
+   ===================================================================== */
+function initVerse() {
+  const v=VERSES[(new Date().getDate()-1)%VERSES.length];
+  document.getElementById('vtxt').textContent = 'â'+v.t+'â';
+  document.getElementById('vref').textContent = 'â '+v.r;
+}
+
+/* =====================================================================
+   APPLE HEALTH URL BRIDGE
+   Shortcut passes: ?workout=1&sleep=7.5&steps=8432&calories=420&weight=185
+   ===================================================================== */
+function applyHealthParams() {
+  const params = new URLSearchParams(window.location.search);
+  if (!params.toString()) return;
+
+  const key = dk();
+  const habits = loadHabits(key);
+  let changed = false;
+  const synced = [];
+
+  // Workout â auto-check if workout=1
+  if (params.get('workout') === '1') {
+    if (!habits['workout']) { habits['workout'] = true; changed = true; }
+    synced.push('â Workout logged');
+  }
+
+  // Sleep â auto-check if >= 7 hours (or custom goal)
+  const cfg = loadSettings();
+  const sleepGoal = parseFloat(cfg.sleepGoal || '7');
+  const sleepHrs = parseFloat(params.get('sleep') || '0');
+  if (sleepHrs > 0) {
+    if (sleepHrs >= sleepGoal && !habits['sleep']) { habits['sleep'] = true; changed = true; }
+    synced.push(sleepHrs.toFixed(1) + 'h sleep');
+  }
+
+  // Steps â display only (no habit to check, but shown in banner)
+  const steps = parseInt(params.get('steps') || '0');
+  if (steps > 0) synced.push(steps.toLocaleString() + ' steps');
+
+  // Calories â display in banner
+  const cal = parseInt(params.get('calories') || '0');
+  if (cal > 0) synced.push(cal + ' cal burned');
+
+  // Weight â store for display
+  const weight = params.get('weight');
+  if (weight) {
+    const cfg2 = loadSettings();
+    cfg2.lastWeight = weight;
+    cfg2.lastWeightDate = key;
+    saveSettingsData(cfg2);
+    synced.push(weight + ' lbs');
+  }
+
+  if (changed) saveHabits(key, habits);
+  if (synced.length) showHealthBanner(synced);
+
+  // Clean URL so params don't re-apply on refresh
+  window.history.replaceState({}, '', window.location.pathname);
+}
+
+function showHealthBanner(items) {
+  const banner = document.createElement('div');
+  banner.id = 'health-banner';
+  banner.style.cssText = [
+    'background:#061a10',
+    'border:1px solid #166534',
+    'border-radius:12px',
+    'padding:11px 13px',
+    'margin-bottom:10px',
+    'display:flex',
+    'align-items:center',
+    'gap:10px',
+    'animation:fadeIn .3s ease'
+  ].join(';');
+  banner.innerHTML = `
+    <span style="font-size:18px;flex-shrink:0">ð</span>
+    <div style="flex:1;min-width:0">
+      <div style="font-size:12px;font-weight:800;color:#4ade80;letter-spacing:.04em">APPLE HEALTH SYNCED</div>
+      <div style="font-size:12px;color:#86efac;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${items.join(' Â· ')}</div>
+    </div>
+    <button onclick="document.getElementById('health-banner').remove()"
+      style="background:none;border:none;color:#4ade80;font-size:16px;cursor:pointer;flex-shrink:0;padding:2px 4px">â</button>
+  `;
+  const verseEl = document.querySelector('.verse');
+  if (verseEl) verseEl.insertAdjacentElement('beforebegin', banner);
+}
+
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+window.addEventListener('load',()=>{
+  initHeader();
+  initVerse();
+  applyHealthParams(); // must run before render so habits are set
+  renderFaith();
+  renderHealth();
+  renderWater();
+  renderSchedule();
+  renderBiz();
+  initSettings();
+  updateProgress();
+});
+</script>
+</body>
+</html>
